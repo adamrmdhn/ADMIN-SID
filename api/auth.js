@@ -1,62 +1,7 @@
-const crypto = require("crypto");
-
-const COOKIE = "sid_admin_session";
-const SESSION_SECONDS = 8 *  60 * 60;
-
-function secret() {
-  return process.env.SESSION_SECRET || "";
-}
-function sign(value) {
-  return crypto.createHmac("sha256", secret()).update(value).digest("hex");
-}
-function safeEqual(a, b) {
-  const aa = Buffer.from(String(a));
-  const bb = Buffer.from(String(b));
-  return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
-}
-function makeToken() {
-  const payload = Buffer.from(JSON.stringify({
-    exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS,
-    nonce: crypto.randomBytes(16).toString("hex")
-  })).toString("base64url");
-  return `${payload}.${sign(payload)}`;
-}
-function verifyToken(req) {
-  if (!secret()) return false;
-  const cookieHeader = req.headers.cookie || "";
-  const entry = cookieHeader.split(";").map(x => x.trim()).find(x => x.startsWith(COOKIE + "="));
-  if (!entry) return false;
-  const token = decodeURIComponent(entry.slice(COOKIE.length + 1));
-  const parts = token.split(".");
-  if (parts.length !== 2 || !safeEqual(sign(parts[0]), parts[1])) return false;
-  try {
-    const data = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    return Number(data.exp) > Math.floor(Date.now() / 1000);
-  } catch (_) { return false; }
-}
-function setCookie(res, value, maxAge) {
-  res.setHeader("Set-Cookie",
-    `${COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`);
-}
-module.exports.verifyToken = verifyToken;
-
-module.exports = async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store");
-  if (!secret() || !process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD) {
-    return res.status(500).json({ ok: false, message: "Environment login belum lengkap." });
-  }
-
-  if (req.method === "GET") {
-    return res.status(200).json({ authenticated: verifyToken(req) });
-  }
-  if (req.method !== "POST") return res.status(405).json({ message: "Method not allowed" });
-
-  const { username, password } = req.body || {};
-  if (!safeEqual(username || "", process.env.ADMIN_USERNAME) ||
-      !safeEqual(password || "", process.env.ADMIN_PASSWORD)) {
-    return res.status(401).json({ ok: false, message: "Username atau password salah." });
-  }
-  setCookie(res, makeToken(), SESSION_SECONDS);
-  return res.status(200).json({ ok: true });
-};
-module.exports.verifyToken = verifyToken;
+const crypto=require("crypto");const C="sid_admin_session";
+function sig(v){return crypto.createHmac("sha256",process.env.SESSION_SECRET||"").update(v).digest("hex")}
+function eq(a,b){a=Buffer.from(String(a));b=Buffer.from(String(b));return a.length===b.length&&crypto.timingSafeEqual(a,b)}
+function verifyToken(req){if(!process.env.SESSION_SECRET)return false;const c=(req.headers.cookie||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(C+"="));if(!c)return false;try{const t=decodeURIComponent(c.slice(C.length+1)),p=t.split(".");if(p.length!==2||!eq(sig(p[0]),p[1]))return false;return JSON.parse(Buffer.from(p[0],"base64url").toString()).exp>Date.now()/1000}catch(e){return false}}
+module.exports.verifyToken=verifyToken;
+module.exports=async(req,res)=>{res.setHeader("Cache-Control","no-store");if(!process.env.SESSION_SECRET||!process.env.ADMIN_USERNAME||!process.env.ADMIN_PASSWORD)return res.status(500).json({message:"Environment login belum lengkap."});if(req.method==="GET")return res.status(200).json({authenticated:verifyToken(req)});if(req.method!=="POST")return res.status(405).end();const b=req.body||{};if(!eq(b.username||"",process.env.ADMIN_USERNAME)||!eq(b.password||"",process.env.ADMIN_PASSWORD))return res.status(401).json({message:"Username atau password salah."});const payload=Buffer.from(JSON.stringify({exp:Math.floor(Date.now()/1000)+28800})).toString("base64url");res.setHeader("Set-Cookie",`${C}=${payload}.${sig(payload)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`);return res.status(200).json({ok:true})};
+module.exports.verifyToken=verifyToken;
