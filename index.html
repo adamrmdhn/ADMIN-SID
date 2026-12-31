@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIDdesk — Admin</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#172033;background:#f4f6fa}
+*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}
+.top{background:#12233f;color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:20px;font-weight:800}.muted{color:#718096;font-size:13px}
+.wrap{max-width:1200px;margin:28px auto;padding:0 18px}
+.panel{background:white;border:1px solid #e5eaf1;border-radius:14px;padding:20px;box-shadow:0 4px 16px #1c31500a}
+.login{max-width:420px;margin:9vh auto}.login h1{margin-top:0}
+input,select,textarea{width:100%;border:1px solid #d6deea;border-radius:8px;padding:10px 12px;background:#fff;color:#172033}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}
+button{border:0;border-radius:8px;padding:10px 14px;background:#1f66d1;color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#edf2f8;color:#25344d}button.danger{background:#c83d4d}
+button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.stat strong{display:block;font-size:28px;margin-top:5px}
+.toolbar{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}.toolbar input{max-width:360px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #edf0f5;vertical-align:middle}
+th{color:#68758a;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.tag{display:inline-block;border-radius:30px;padding:4px 9px;background:#edf2f8;font-size:12px}
+.tag.done{background:#e3f7ed;color:#137547}.tag.progress{background:#fff2d8;color:#8c5b00}
+.actions{display:flex;gap:6px}.actions button{padding:7px 10px;font-size:12px}
+.hidden{display:none!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal{position:fixed;inset:0;background:#101a2c88;display:flex;align-items:flex-start;justify-content:center;padding:24px;overflow:auto}
+.modal .panel{width:min(900px,100%);margin:auto}.section{border-top:1px solid #edf0f5;margin-top:20px;padding-top:14px}
+.docrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0f2f6}
+a{color:#1f66d1}.checkrow{display:flex;align-items:center;gap:8px;margin:10px 0}.checkrow input{width:auto}
+#notice{margin:12px 0;padding:10px 12px;border-radius:8px;background:#edf5ff;color:#164a86}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.two{grid-template-columns:1fr}.top{padding:14px}.wrap{margin:16px auto}table{min-width:780px}.tablewrap{overflow:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div><div class="brand">SIDdesk <span class="muted" style="color:#b9c7dc">ADMIN</span></div><div class="muted" style="color:#b9c7dc">Pengelolaan pengajuan SID pelaut</div></div><button id="logoutBtn" class="secondary hidden">Keluar</button></header>
+
+<main id="loginView" class="wrap">
+  <section class="panel login">
+    <h1>Login Admin</h1><p class="muted">Masuk untuk mengelola data pengajuan SID.</p>
+    <form id="loginForm">
+      <label>Username</label><input name="username" autocomplete="username" required>
+      <label>Password</label><input name="password" type="password" autocomplete="current-password" required>
+      <div style="margin-top:18px"><button style="width:100%">Masuk</button></div>
+    </form><div id="loginMsg" class="muted" style="margin-top:12px"></div>
+  </section>
+</main>
+
+<main id="appView" class="wrap hidden">
+  <div class="grid">
+    <section class="panel stat"><span class="muted">Total pengajuan</span><strong id="total">0</strong></section>
+    <section class="panel stat"><span class="muted">Dalam proses</span><strong id="processing">0</strong></section>
+    <section class="panel stat"><span class="muted">Selesai</span><strong id="finished">0</strong></section>
+  </div>
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+      <div><h2 style="margin:0">Data Pengajuan</h2><span class="muted">Data ditarik langsung dari Google Sheets melalui Apps Script.</span></div>
+      <button id="refreshBtn" class="secondary">Muat ulang</button>
+    </div>
+    <div class="toolbar"><input id="search" placeholder="Cari nama, principal, kode pelaut..."><select id="statusFilter" style="max-width:180px"><option value="">Semua status</option><option value="draft">Draft</option><option value="proses">Proses</option><option value="selesai">Selesai</option></select></div>
+    <div id="notice" class="hidden"></div>
+    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>Principal</th><th>Kode pelaut</th><th>WhatsApp</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="rows"><tr><td colspan="6">Memuat data...</td></tr></tbody></table></div>
+  </section>
+</main>
+
+<div id="detailModal" class="modal hidden">
+<section class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 style="margin:0">Detail Pengajuan</h2><div id="recordId" class="muted"></div></div><button id="closeModal" class="secondary">Tutup</button></div>
+  <form id="editForm">
+    <input type="hidden" name="id">
+    <div class="two">
+      <div><label>Nama Lengkap</label><input name="nama"></div>
+      <div><label>Principal</label><input name="principal"></div>
+      <div><label>Nomor WhatsApp</label><input name="whatsapp"></div>
+      <div><label>Kode Pelaut</label><input name="kode"></div>
+      <div><label>Nomor Buku Pelaut</label><input name="buku"></div>
+      <div><label>NIK</label><input name="nik"></div>
+      <div><label>Kode Pos</label><input name="pos"></div>
+      <div><label>Username Admin (opsional)</label><input name="username"></div>
+    </div>
+    <label>Alamat Lengkap</label><textarea name="alamat" rows="2"></textarea>
+    <label>Status</label><select name="status"><option value="draft">Draft</option><option value="proses">Proses</option><option value="selesai">Selesai</option></select>
+
+    <div class="section"><h3>Checklist Admin</h3>
+      <div class="two">
+        <label class="checkrow"><input type="checkbox" name="suratPengantar"> Surat Pengantar</label>
+        <label class="checkrow"><input type="checkbox" name="suratPermohonan"> Surat Permohonan</label>
+        <label>Tanggal Foto<input type="date" name="tanggalFoto"></label>
+        <label class="checkrow"><input type="checkbox" name="sudahFoto"> Sudah Foto</label>
+      </div>
+    </div>
+
+    <div class="section"><h3>Dokumen</h3><div id="documents" class="muted">Tidak ada data dokumen.</div>
+      <p class="muted">Penggantian dokumen: pilih satu file per penyimpanan. Batas file 3 MB.</p>
+      <div class="two">
+        <label>Buku Pelaut (PDF)<input type="file" data-doc="buku" accept=".pdf"></label>
+        <label>Passport<input type="file" data-doc="passport" accept="image/*,.jpg,.jpeg"></label>
+        <label>KTP<input type="file" data-doc="ktp" accept="image/*,.jpg,.jpeg"></label>
+        <label>SKCK<input type="file" data-doc="skck" accept="image/*,.jpg,.jpeg"></label>
+        <label>BST<input type="file" data-doc="bst" accept="image/*,.jpg,.jpeg"></label>
+        <label>Bukti Pembayaran<input type="file" data-doc="pembayaran" accept=".pdf,image/*"></label>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:22px;flex-wrap:wrap">
+      <button type="button" id="deleteBtn" class="danger">Hapus Pengajuan</button>
+      <button type="submit" id="saveBtn">Simpan Perubahan</button>
+    </div>
+  </form>
+</section>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+let records = [], selected = null;
+const fieldNames = ["nama","principal","whatsapp","kode","buku","nik","alamat","pos","username","status","tanggalFoto"];
+function notice(msg){const el=$("#notice");el.textContent=msg;el.classList.remove("hidden");}
+function hideNotice(){$("#notice").classList.add("hidden");}
+async function api(url, options={}) {
+  const r=await fetch(url,{credentials:"same-origin",...options});
+  const data=await r.json().catch(()=>({message:"Respons server tidak valid."}));
+  if(!r.ok) throw new Error(data.message || "Terjadi kesalahan.");
+  return data;
+}
+async function admin(action, extra={}) {
+  return api("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...extra})});
+}
+function getArray(data){
+  if(Array.isArray(data)) return data;
+  for(const k of ["data","records","items","rows"]) if(Array.isArray(data?.[k])) return data[k];
+  return [];
+}
+function val(obj,...keys){for(const k of keys) if(obj && obj[k]!==undefined && obj[k]!==null) return obj[k];return "";}
+function statusTag(s){const v=String(s||"draft").toLowerCase();return `<span class="tag ${v==="selesai"?"done":v==="proses"?"progress":""}">${esc(v)}</span>`;}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(){
+ const q=$("#search").value.toLowerCase(), st=$("#statusFilter").value;
+ const filtered=records.filter(r=>{
+  const text=[r.nama,r.principal,r.kode,r.whatsapp,r.nik].join(" ").toLowerCase();
+  return text.includes(q)&&(!st||String(r.status||"draft").toLowerCase()===st);
+ });
+ $("#total").textContent=records.length;
+ $("#processing").textContent=records.filter(r=>String(r.status).toLowerCase()==="proses").length;
+ $("#finished").textContent=records.filter(r=>String(r.status).toLowerCase()==="selesai").length;
+ $("#rows").innerHTML=filtered.length?filtered.map((r,i)=>`<tr>
+  <td><b>${esc(r.nama||"-")}</b></td><td>${esc(r.principal||"-")}</td><td>${esc(r.kode||"-")}</td><td>${esc(r.whatsapp||"-")}</td><td>${statusTag(r.status)}</td>
+  <td><div class="actions"><button data-open="${i}" class="secondary">Detail</button></div></td></tr>`).join(""):`<tr><td colspan="6">Tidak ada data yang cocok.</td></tr>`;
+ // Keep filtered row mapping for click actions.
+ [...$("#rows").querySelectorAll("[data-open]")].forEach((b,i)=>b.addEventListener("click",()=>openRecord(filtered[i])));
+}
+async function load(){
+ hideNotice();$("#rows").innerHTML='<tr><td colspan="6">Memuat data...</td></tr>';
+ try{
+  const result=await admin("list");
+  records=getArray(result);
+  render();
+  if(!records.length) notice("Data kosong atau format respons Apps Script belum sesuai. Periksa action=list pada Code.gs.");
+ }catch(e){$("#rows").innerHTML=`<tr><td colspan="6">${esc(e.message)}</td></tr>`;notice(e.message);}
+}
+function docLinks(r){
+ const map=[["Buku Pelaut",["bukuUrl","linkBuku","bukuLink"]],["Passport",["passportUrl","linkPassport","passportLink"]],["KTP",["ktpUrl","linkKtp","ktpLink"]],["SKCK",["skckUrl","linkSkck","skckLink"]],["BST",["bstUrl","linkBst","bstLink"]],["Bukti Pembayaran",["pembayaranUrl","linkPembayaran","pembayaranLink"]],["Folder Drive",["folderUrl","folder","driveUrl"]]];
+ return map.map(([label,keys])=>{const url=val(r,...keys);return `<div class="docrow"><span>${label}</span>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Buka file</a>`:'<span class="muted">Belum tersedia</span>'}</div>`}).join("");
+}
+function openRecord(r){
+ selected=r; const f=$("#editForm"); f.reset();
+ $("#recordId").textContent="ID: "+(r.id||r.ID||"-");
+ f.elements.id.value=val(r,"id","ID");
+ fieldNames.forEach(k=>{if(f.elements[k]) f.elements[k].value=val(r,k);});
+ ["suratPengantar","suratPermohonan","sudahFoto"].forEach(k=>f.elements[k].checked=Boolean(r[k]===true||String(r[k]).toLowerCase()==="true"||r[k]==="1"));
+ f.elements.tanggalFoto.value=val(r,"tanggalFoto");
+ $("#documents").innerHTML=docLinks(r);
+ document.querySelectorAll('[data-doc]').forEach(x=>x.value="");
+ $("#detailModal").classList.remove("hidden");
+}
+function fileToBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});}
+$("#loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("#loginMsg").textContent="Memeriksa...";
+ const fd=new FormData(e.target);
+ try{await api("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:fd.get("username"),password:fd.get("password")})});await showApp();}
+ catch(err){$("#loginMsg").textContent=err.message;}
+});
+async function showApp(){
+ $("#loginView").classList.add("hidden");$("#appView").classList.remove("hidden");$("#logoutBtn").classList.remove("hidden");await load();
+}
+$("#logoutBtn").onclick=async()=>{await api("/api/logout",{method:"POST"});location.reload();};
+$("#refreshBtn").onclick=load;$("#search").oninput=render;$("#statusFilter").onchange=render;
+$("#closeModal").onclick=()=>$("#detailModal").classList.add("hidden");
+$("#detailModal").addEventListener("click",e=>{if(e.target.id==="detailModal")$("#detailModal").classList.add("hidden");});
+$("#editForm").addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.target;const btn=$("#saveBtn");btn.disabled=true;btn.textContent="Menyimpan...";
+ try{
+  const data={};fieldNames.forEach(k=>data[k]=f.elements[k]?.value??"");
+  data.id=f.elements.id.value;
+  ["suratPengantar","suratPermohonan","sudahFoto"].forEach(k=>data[k]=f.elements[k].checked);
+  const files=[...document.querySelectorAll("[data-doc]")].filter(x=>x.files[0]);
+  if(files.length>1) throw new Error("Pilih maksimal satu dokumen pengganti setiap kali menyimpan.");
+  if(files.length){
+   const file=files[0].files[0];if(file.size>3*1024*1024)throw new Error("Ukuran file maksimal 3 MB.");
+   data.replaceDocument={type:files[0].dataset.doc,name:file.name,mimeType:file.type||"application/octet-stream",base64:await fileToBase64(file)};
+  }
+  await admin("update",data);
+  $("#detailModal").classList.add("hidden");await load();notice("Perubahan berhasil dikirim.");
+ }catch(err){alert(err.message);}
+ finally{btn.disabled=false;btn.textContent="Simpan Perubahan";}
+});
+$("#deleteBtn").onclick=async()=>{
+ if(!selected||!confirm("Yakin ingin menghapus pengajuan ini beserta folder dokumennya?"))return;
+ try{await admin("delete",{id:val(selected,"id","ID")});$("#detailModal").classList.add("hidden");await load();notice("Pengajuan berhasil dihapus.");}
+ catch(e){alert(e.message);}
+};
+(async()=>{
+ try{const s=await api("/api/auth");if(s.authenticated)await showApp();}
+ catch(e){console.warn(e);}
+})();
+</script>
+</body></html>
