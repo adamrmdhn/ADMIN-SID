@@ -685,7 +685,8 @@ function previewService(){
     const checked = status==='selesai';
     return {
       nama, principal:clients[i%clients.length], status, docs,
-      id:'SID-DEMO-'+String(24-i).padStart(3,'0'),
+      id:'SID-DEMO-'+String(i+1).padStart(3,'0'),
+      createdAt:new Date(Date.UTC(2026,9,i+1,2,15)).toISOString(),
       kode:String(6200000000+((i*3507831+1438291)%10000000)),
       buku:'B 00'+(36128+i*71), nik:'000000000000'+(1100+i),
       whatsapp:'081'+(2+i%8)+' 0000 '+(4312+(i*879)%5400),
@@ -841,6 +842,37 @@ function empty(sym,title,detail,action,label){
     (action?'<button class="btn outline" id="retry">'+label+'</button>':'')+'</div>';
   if(action)$('#retry').onclick=action;
 }
+// Waktu masuk pengajuan. Perubahan status dan tanggal foto tidak mengubah urutan.
+function parseSubmittedTime(value){
+  const raw=String(value??'').trim();
+  if(/^\d{10}$/.test(raw))return Number(raw)*1000;
+  if(/^\d{13}$/.test(raw))return Number(raw);
+  // Format lembar kerja Indonesia dan ISO. Tanpa keterangan zona, gunakan WIB.
+  const m=raw.match(/^(\d{1,2}|\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2}|\d{4})(?:[T,\s]+(\d{1,2})[:.](\d{2})(?:[:.](\d{2})(?:[.,](\d+))?)?)?\s*(Z|[+-]\d{2}:?\d{2}|WIB)?$/i);
+  if(!m)return null;
+  const [year,day]=m[1].length===4?[m[1],m[3]]:[m[3],m[1]];
+  const month=+m[2], limit=new Date(Date.UTC(+year,month,0)).getUTCDate();
+  if(year.length!==4||month<1||month>12||+day<1||+day>limit||+m[4]>23)return null;
+  const two=n=>String(n||0).padStart(2,'0');
+  const zone=(!m[8]||m[8].toUpperCase()==='WIB')?'+07:00':m[8].toUpperCase();
+  const ms=((m[7]||'')+'000').slice(0,3);
+  const time=Date.parse(year+'-'+two(month)+'-'+two(day)+'T'+two(m[4])+':'+two(m[5])+':'+two(m[6])+'.'+ms+zone);
+  return Number.isFinite(time)?time:null;
+}
+function submittedTime(d){
+  for(const key of ['createdAt','created_at','CreatedAt','created','submittedAt','submitted_at','timestamp','Timestamp','tanggalPengajuan','tanggal_pengajuan','tanggalDibuat','waktuPengajuan','tanggal','date']){
+    if(d[key]==null)continue;
+    const time=parseSubmittedTime(d[key]);
+    if(time!==null)return time;
+  }
+  return null;
+}
+function newestFirst(items){
+  // Bila tanggal sama atau tidak ada, baris yang ditambahkan terakhir didahulukan.
+  return items.map((record,index)=>({record,index,time:submittedTime(record)??-Infinity}))
+    .sort((a,b)=>b.time-a.time||b.index-a.index)
+    .map(item=>item.record);
+}
 const compare=new Intl.Collator('id',{numeric:true,sensitivity:'base'});
 function filteredRows(){
   const q=$('#search').value.trim().toLocaleLowerCase('id-ID'),st=$('#filter').value;
@@ -923,7 +955,10 @@ $('#results').onclick=e=>{
   const sort=e.target.closest('[data-sort]'),row=e.target.closest('[data-open]');
   if(sort){
     const key=sort.dataset.sort;
-    state.dir=state.sort===key?-state.dir:1;state.sort=key;resetPage();
+    if(state.sort!==key){state.sort=key;state.dir=1}
+    else if(state.dir===1)state.dir=-1;
+    else{state.sort='';state.dir=1}
+    resetPage();
     $('[data-sort="'+key+'"]').focus({preventScroll:true});
   } else if(row){
     backToRow=row.matches('button')?row:row.querySelector('button');
@@ -942,7 +977,8 @@ async function load(manual=false){
     const res=await service.admin('list');
     if(seq!==sessionId)return;
     if(!Array.isArray(res.data))throw Error('Server tidak mengirim daftar pengajuan.');
-    state.records=res.data.filter(d=>d&&typeof d==='object');state.loaded=true;
+    state.records=newestFirst(res.data.filter(d=>d&&typeof d==='object'));state.loaded=true;
+    if(manual){state.sort='';state.dir=1;state.page=1}
     if(manual)notify('Daftar pengajuan diperbarui.');
   }catch(error){
     if(seq!==sessionId)return;
