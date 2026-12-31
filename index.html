@@ -86,6 +86,61 @@ td b{color:#1b2b45;font-size:13px}
 .empty-state span{display:block;font-size:12px}
 .empty-icon{font-size:25px;color:#6d9bdd}
 @media(max-width:760px){.seafarer-grid{grid-template-columns:1fr}.resultsline{align-items:flex-start;flex-direction:column;gap:4px}.person-card{padding:16px}}
+
+/* V6 — typography and visual comfort */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:root{font-family:'DM Sans',sans-serif;color:#192a43;background:#f4f7fc;font-optical-sizing:auto}
+body{font-family:'DM Sans',sans-serif;background:linear-gradient(180deg,#f7f9fd 0%,#f1f5fb 100%);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,.brand,.person-name,.stat strong{font-family:'Plus Jakarta Sans','DM Sans',sans-serif}
+.top{height:76px;background:#172b49;background-image:linear-gradient(105deg,#172b49 0%,#203f68 100%);box-shadow:0 5px 22px #172b4920}
+.brand{font-size:20px;font-weight:800;letter-spacing:-.65px}
+.brand:before{content:"";width:34px;height:34px;margin-right:11px;border-radius:11px;background:linear-gradient(145deg,#83b8ff,#3675d6);box-shadow:inset 0 1px 0 #ffffff70,0 4px 12px #081a3760}
+.sub{font-size:11px;letter-spacing:.12px;color:#bdcce0}
+.wrap{max-width:1260px;margin:30px auto;padding:0 24px}
+.welcome{position:relative;overflow:hidden;padding:28px 30px!important;border:1px solid #2e5a8a;box-shadow:0 12px 28px #183d6925!important}
+.welcome:after{content:"";position:absolute;width:220px;height:220px;right:8%;top:-120px;border:1px solid #ffffff20;border-radius:50%;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06}
+.welcome>div{position:relative;z-index:1}
+.welcome>div:nth-child(2){font-size:25px!important;letter-spacing:-.8px}
+.welcome>div:nth-child(3){font-size:12px!important;line-height:1.65;max-width:650px}
+#app>.stats{gap:16px;margin:0 0 20px}
+#app>.stats>.panel{border-radius:16px;border:1px solid #e8edf5;background:#fff;box-shadow:0 4px 18px #263d5c08;min-height:105px;padding:20px 22px}
+.ico{background:#edf4ff;color:#376fc0;border-radius:14px;width:45px;height:45px}
+.stat strong{font-size:27px;letter-spacing:-.8px;color:#1c3151}
+.stat span{font-size:11px;font-weight:600;letter-spacing:.1px}
+#app>section.panel{padding:25px 26px 27px;border-radius:18px;border:1px solid #e7edf5;box-shadow:0 8px 28px #253c5b08}
+.head h2{font-size:19px;font-weight:800;letter-spacing:-.55px;color:#1b2d49}
+.head .muted{font-size:11px;margin-top:5px}
+button{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;border-radius:10px}
+button.secondary{background:#f7f9fc;border:1px solid #e4eaf2;color:#52627a}
+.toolbar{margin:20px 0 15px;gap:11px}
+.toolbar input{max-width:430px;padding:12px 15px;background:#fbfcfe;border:1px solid #e4eaf2;border-radius:11px;font-size:12px}
+.toolbar input::placeholder{color:#a0aabc}
+.toolbar select{padding:12px 15px;border:1px solid #e4eaf2;border-radius:11px;background:#fbfcfe;font-size:12px;color:#4a5b73}
+.resultsline{font-size:11px;color:#687991;font-weight:600;margin:19px 2px 12px}
+.seafarer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.person-card{padding:19px 20px 15px;border-radius:15px;border:1px solid #e7edf5;background:#fff;box-shadow:0 4px 16px #1e355408;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.person-card:before{width:3px;background:linear-gradient(180deg,#77a9ed,#d0e2ff)}
+.person-card:hover,.person-card:focus{transform:translateY(-2px);border-color:#c6d8f1;box-shadow:0 10px 25px #244b8010}
+.card-top{gap:13px}
+.avatar{width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#eaf2ff,#d8e7ff);color:#3269b2;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;box-shadow:inset 0 0 0 1px #d8e6fa}
+.person-name{font-size:13px;line-height:1.45;font-weight:800;letter-spacing:-.2px;color:#1d304d}
+.person-company{font-size:11px;color:#8592a5;margin-top:4px;font-weight:500}
+.tag{font-family:'DM Sans',sans-serif;font-size:10px;padding:5px 10px;letter-spacing:.1px;font-weight:700}
+.tag.draft{background:#eef2f7;color:#66758a}.tag.proses{background:#fff4df;color:#9b690c}.tag.selesai{background:#e8f7ef;color:#237a51}
+.person-data{grid-template-columns:1fr 1fr;gap:13px 18px;margin:16px 0 13px;padding:13px 0;border-color:#eff2f6}
+.data-label{font-size:9px;letter-spacing:.7px;color:#98a3b3;font-weight:700;margin-bottom:5px}
+.data-item strong{font-size:11px;font-weight:600;color:#52627a;letter-spacing:.05px}
+.card-bottom{padding-top:1px}
+.doc-count{font-size:10px;color:#8793a5;font-weight:600}
+.mini-doc{background:#f0f5fd;color:#5b83bd}
+.card-open{font-size:10px;font-weight:700;color:#3b70ba}
+.empty-state,.loading-card{border-radius:14px;background:#fbfcfe}
+.muted{color:#8b97a8}
+input,select,textarea{font-family:'DM Sans',sans-serif;font-size:12px}
+.modalbox{font-family:'DM Sans',sans-serif}
+.modalbox h2,.modalbox h3{font-family:'Plus Jakarta Sans',sans-serif}
+@media(min-width:1180px){.seafarer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.wrap{padding:0 12px;margin:18px auto}.welcome{padding:22px!important}.welcome>div:nth-child(2){font-size:20px!important}#app>section.panel{padding:17px}.seafarer-grid{grid-template-columns:1fr}}
 </style></head><body>
 <header class="top"><div><div class="brand">SIDdesk <small>ADMIN PANEL</small></div><div class="sub">Sistem pengelolaan dokumen pelaut</div></div><button id="logout" class="secondary hidden">Keluar</button></header>
 <main id="loginView" class="wrap"><section class="panel login"><h2>Selamat datang</h2><p class="muted">Masuk untuk mengelola pengajuan SID.</p><form id="login"><label class="label">Username</label><input name="username" required autocomplete="username"><label class="label">Password</label><input name="password" type="password" required autocomplete="current-password"><button style="width:100%;margin-top:18px">Masuk ke Dashboard</button></form><p id="loginMsg" class="muted"></p></section></main>
